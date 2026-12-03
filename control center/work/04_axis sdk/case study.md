@@ -80,7 +80,7 @@ White-label sounds like "let the partner change everything". That would have bee
 1. Authentication Steps(OTP, PIN)
 2. Disclosures and consent copy
 3. Error and failure messages
-4. {{Need to add more}}
+4. all the the other security compliance related flows
 
 For merchants whose brand colours don't play nice with white text, for example light yellow brand colour. So the customisation was done such that, theme takes one brand colour and derives the rest, checking contrast as it goes.
 
