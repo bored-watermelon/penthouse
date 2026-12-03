@@ -73,12 +73,32 @@ const QUOTE_RE = /^\[QUOTE:\s*(.+?)\s*\]$/gim
 // a "##" heading it doesn't go in the left index, so it stays a moment rather than a place in the contents.
 const BREAK_RE = /^\[BREAK:\s*(.+?)\s*\]$/gim
 
-function figure(slug: string, kind: 'IMAGE' | 'VIDEO', name: string, caption?: string) {
+// What an [IMAGE:]/[VIDEO:] tag can also say, each after a "|", the way tile file names say it:
+//   Edge-[20, 8]      the grey margin round it, in % of the column's width: left and right, then top and bottom
+//                     (videos have one anyway; "Edge-[0, 0]" fills the column. A picture only gets the grey if asked)
+//   Ratio-[9:16]      shows it in that shape, trimming evenly whatever doesn't fit (black bars in a recording, say)
+//   Radius-[40]       how round its corners are, in px
+// Anything else after a "|" is the caption.
+const OPTION_RE = /^(edge|ratio|radius)\s*[-:]\s*\[([^\]]*)\]$/i
+
+function figureParts(rest = '') {
+  const options: Partial<Record<'edge' | 'ratio' | 'radius', number[]>> = {}
+  const words = rest.split('|').filter((part) => {
+    const m = part.trim().match(OPTION_RE)
+    const nums = m?.[2].match(/\d+(\.\d+)?/g)?.map(Number)
+    if (!m || !nums) return true
+    options[m[1].toLowerCase() as keyof typeof options] = nums
+    return false
+  })
+  return { ...options, caption: words.join('|').trim() }
+}
+
+function figure(slug: string, kind: 'IMAGE' | 'VIDEO', name: string, rest?: string) {
   const key = name.trim().toLowerCase()
   const primary = kind === 'IMAGE' ? imagesBySlug : videosBySlug
   const fallback = kind === 'IMAGE' ? videosBySlug : imagesBySlug
   const src = primary.get(slug)?.get(key) ?? fallback.get(slug)?.get(key)
-  const cap = caption?.trim()
+  const { caption: cap, edge, ratio, radius } = figureParts(rest)
   const figcaption = cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''
   if (!src) {
     console.warn(`[${slug}] ${kind.toLowerCase()} "${name}" not found in that case study's media folder`)
@@ -86,8 +106,12 @@ function figure(slug: string, kind: 'IMAGE' | 'VIDEO', name: string, caption?: s
     if (!import.meta.env.DEV) return ''
     return `<figure class="cs-figure cs-figure--missing"><div class="cs-figure__missing">missing ${kind.toLowerCase()}: ${escapeHtml(name.trim())}</div>${figcaption}</figure>`
   }
-  const media = kind === 'IMAGE' ? `<img src="${src}" alt="${escapeAttr(cap ?? '')}" loading="lazy" />` : `<video src="${src}" controls playsInline preload="metadata"></video>`
-  return `<figure class="cs-figure">${media}${figcaption}</figure>`
+  const shape = [ratio?.[1] && `aspect-ratio:${ratio[0]}/${ratio[1]};object-fit:cover`, radius && `border-radius:${radius[0]}px`].filter(Boolean).join(';')
+  const style = shape ? ` style="${shape}"` : ''
+  const media = kind === 'IMAGE' ? `<img src="${src}" alt="${escapeAttr(cap)}" loading="lazy"${style} />` : `<video src="${src}" autoplay loop muted playsinline controls preload="auto"${style}></video>`
+  const pad = edge ? [`--pad-x:${edge[0]}%`, edge[1] !== undefined && `--pad-y:${edge[1]}%`].filter(Boolean).join(';') : ''
+  const framed = kind === 'VIDEO' || edge ? `<div class="cs-figure__frame"${pad ? ` style="${pad}"` : ''}>${media}</div>` : media
+  return `<figure class="cs-figure">${framed}${figcaption}</figure>`
 }
 
 /** Looks a file up in a project's media folder the same way an [IMAGE:]/[VIDEO:] tag does. */
@@ -166,7 +190,7 @@ export const caseStudies: Record<string, CaseStudyDoc> = Object.fromEntries(
       const slug = projectSlug(folderOf(path))
       const { meta, body } = splitFrontmatter(raw)
       const withMedia = renderIterations(renderStatements(body), (name) => findMedia(slug, name))
-        .replace(TAG_RE, (_m, kind: 'IMAGE' | 'VIDEO', name: string, caption?: string) => figure(slug, kind, name, caption))
+        .replace(TAG_RE, (_m, kind: 'IMAGE' | 'VIDEO', name: string, rest?: string) => figure(slug, kind, name, rest))
         .replace(BREAK_RE, (_m, text: string) => `<div class="cs-break"><p>${escapeHtml(text)}</p></div>`)
         .replace(QUOTE_RE, (_m, text: string) => `<p class="cs-quote">${escapeHtml(text)}</p>`)
       const rawHtml = marked.parse(withMedia, { gfm: true, async: false }) as string

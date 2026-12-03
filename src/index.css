@@ -695,15 +695,15 @@ html.has-showcase { overflow: hidden; }
 
 /* a case study: its whole write-up in a panel that scrolls on its own. The panel always has a transform, so the
    write-up's fixed reading-progress line pins to the panel's top rather than the screen's. */
-.showcase--case { padding: clamp(16px, 4vh, 40px) clamp(12px, 5vw, 80px); }
+.showcase--case { padding: clamp(16px, 4vh, 40px) clamp(12px, 2.5vw, 40px); }
 .showcase__panel {
-  position: relative; width: min(1240px, 100%); height: 100%; overflow: hidden; border-radius: 20px; background: var(--paper); cursor: auto;
+  position: relative; width: min(1600px, 100%); height: 100%; overflow: hidden; border-radius: 20px; background: var(--paper); cursor: auto;
   box-shadow: 0 24px 60px rgb(28 25 23 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.05); transform: translateZ(0);
   animation: piece-in 0.6s var(--ease-out) both; /* like a tile's media, see piece-in */
 }
 .showcase__scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
 .showcase .cs { min-height: 100%; padding: 72px clamp(20px, 5vw, 64px) 120px; }
-.showcase .cs__rail { top: 24px; }
+.showcase .cs__rail { top: 72px; }
 .showcase.is-leaving :is(.showcase__piece, .showcase__panel) { animation: piece-out 0.22s ease-in both; }
 @media (max-width: 640px) {
   .showcase { padding: 64px 12px 24px; }
@@ -1832,11 +1832,23 @@ html.has-showcase { overflow: hidden; }
   margin: 8px 0 0; font-family: var(--mono); font-size: 14px; font-weight: 500;
   letter-spacing: 0.22em; text-transform: uppercase; color: var(--stone-500);
 }
+.cs-iter__status:first-child { margin-top: 0; } /* no name above it */
 .cs-iter__status--rejected { color: #ec5a34; }
 .cs-iter__status--accepted { color: #449435; }
+/* "| overflow": one row that scrolls sideways, every shot the same height and each card as wide as its shot */
+.cs-iters--overflow .cs-iters__grid { display: flex; align-items: stretch; gap: 20px; overflow-x: auto; overscroll-behavior-x: contain; padding: 0 48px 12px 0; scroll-snap-type: x proximity; } /* the end padding lets the last card scroll clear of the fade */
+/* the row fades out at the right, so it reads as going on rather than cut off */
+.cs-iters--overflow .cs-iters__grid { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.cs-iters--overflow .cs-iter { flex: none; width: min-content; scroll-snap-align: start; }
+.cs-iters--overflow .cs-iter__shot img, .cs-iters--overflow .cs-iter__shot video { width: auto; max-width: none; height: var(--shot-h, 360px); }
+.cs-iters--overflow .cs-iter__missing { width: 200px; height: var(--shot-h, 360px); }
+.cs-iters--overflow .cs-iter__body { min-width: 160px; padding: 18px 20px 22px; }
 
 .cs-figure { margin: 0; }
 .cs-figure img, .cs-figure video { display: block; width: 100%; border-radius: 10px; background: #f2f2f2; }
+/* the work tiles' grey round a video (or a picture that asks for it): "Edge-[x, y]" in its tag sets the margin */
+.cs-figure__frame { padding: var(--pad-y, 11%) var(--pad-x, 10%); border-radius: 10px; background: #f6f6f6; overflow: hidden; }
+.cs-figure .cs-figure__frame :is(img, video) { border-radius: 6px; background: transparent; }
 .cs-figure figcaption { margin-top: 8px; font-size: 14px; color: var(--stone-500); }
 .cs-figure--missing .cs-figure__missing {
   display: flex; align-items: center; justify-content: center; height: 160px; border-radius: 10px;
@@ -1872,8 +1884,6 @@ html.has-showcase { overflow: hidden; }
 .cs__next:hover .cs__next-thumb { transform: translateY(-3px) rotate(-1deg); }
 
 .cs__progress { position: fixed; left: 0; top: 0; width: 0; height: 2px; z-index: 30; background: #2b7fff; border-radius: 0 2px 2px 0; pointer-events: none; }
-/* a soft glow on its leading end */
-.cs__progress::after { content: ''; position: absolute; right: 0; top: 50%; width: 24px; height: 6px; translate: 0 -50%; border-radius: 50%; background: #2b7fff; filter: blur(5px); opacity: 0.8; }
 
 /* Below this the rail can no longer sit beside the column without squeezing it, so it stacks above the
    content and shares its left edge — the tablet treatment on the reference site. */

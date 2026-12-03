@@ -11,6 +11,12 @@
  *   An in-chat receipt, the way the real app does it.
  *
  *   [/ITERATIONS]
+ *
+ * The name can be left out, leaving just the verdict and the picture: "[ITERATION: rejected | receipt-v1.png]".
+ *
+ * With a lot of them, "| overflow" lays them out in one row that scrolls sideways instead of squeezing them into the
+ * column, each card as wide as its picture is at that height: "| horizontal | overflow 420" sets the height in px
+ * (360 if it's left out).
  */
 
 export type Media = { src: string; kind: 'image' | 'video' } | null
@@ -35,7 +41,12 @@ function readItems(body: string) {
   const items: { label: string; status: string; file: string; caption: string[] }[] = []
   for (const line of body.split(/\r?\n/)) {
     const m = line.trim().match(ITEM_RE)
-    if (m) items.push({ label: m[1]?.trim() ?? '', status: m[2]?.trim() ?? '', file: m[3]?.trim() ?? '', caption: [] })
+    if (m) {
+      const [a, b, c] = [m[1], m[2], m[3]].map((x) => x?.trim() ?? '')
+      // no name, just the verdict first: "[ITERATION: rejected | v1.png]"
+      const unnamed = !c && a.toLowerCase() in VERDICTS
+      items.push(unnamed ? { label: '', status: a, file: b, caption: [] } : { label: a, status: b, file: c, caption: [] })
+    }
     else if (items.length && line.trim()) items[items.length - 1].caption.push(line.trim())
   }
   return items
@@ -65,8 +76,11 @@ export function renderIterations(body: string, media: (name: string) => Media) {
     const items = readItems(inner)
     if (!items.length) return ''
     const vertical = /vertical|stack/i.test(opts)
+    const overflow = opts.match(/overflow(?:\s*[-:]?\s*\[?\s*(\d+))?/i)
     const head = heading.trim() ? `<h4 class="cs-iters__head">${escapeHtml(heading.trim())}</h4>` : ''
-    const grid = `<div class="cs-iters__grid" style="--cols:${vertical ? 1 : items.length}">${items.map((i) => card(i, media)).join('')}</div>`
-    return `<section class="cs-iters cs-iters--${vertical ? 'vertical' : 'horizontal'}">${head}${grid}</section>`
+    const style = overflow ? (overflow[1] ? `--shot-h:${overflow[1]}px` : '') : `--cols:${vertical ? 1 : items.length}`
+    const grid = `<div class="cs-iters__grid"${style ? ` style="${style}"` : ''}>${items.map((i) => card(i, media)).join('')}</div>`
+    const kind = overflow ? 'overflow' : vertical ? 'vertical' : 'horizontal'
+    return `<section class="cs-iters cs-iters--${kind}">${head}${grid}</section>`
   })
 }
