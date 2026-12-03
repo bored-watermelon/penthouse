@@ -9,7 +9,7 @@ contribution: Research, End-to-end design, Theming system
 
 _In short_
 
-Banks partner with multiple merchants to provide co-brand credit cards.Axis Bank wanted to distribute a white-label SDK to all its partner merchants(starting with Scapia) so that the cardholders can use and manage their cards from the merchant app.
+Banks partner with multiple merchants to provide co-brand credit cards. Axis Bank wanted to distribute a white-label SDK to all its partner merchants(starting with Scapia) so that the cardholders can use and manage their cards from the merchant app.
 
 [VIDEO: 01-scapia-in-app | Edge-[0, 0]]
 
